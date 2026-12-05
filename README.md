@@ -4,8 +4,8 @@
 
 **Un bandeau dans la page ChatGPT qui compte les tokens de ta conversation, avec le vrai tokenizer.**
 
-![Firefox](https://img.shields.io/badge/Firefox-extension-ff7139?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.9.1-blue?style=for-the-badge)
+![Navigateurs](https://img.shields.io/badge/Firefox%20%7C%20Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Opera%20%7C%20Vivaldi-compatible-ff7139?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.10.0-blue?style=for-the-badge)
 ![Tokenizer](https://img.shields.io/badge/tokenizer-o200k__base-10a37f?style=for-the-badge)
 
 </div>
@@ -21,13 +21,27 @@
 - **Jauge de contexte** (clic : 8k, 16k, 32k, 128k, 200k), compteur du brouillon en cours, bandeau réductible.
 - **Rien n'est envoyé nulle part**, aucune permission réseau.
 
-## 🚀 Installation (essai, jusqu'à la fermeture de Firefox)
+## 🌐 Navigateurs compatibles
 
-1. Télécharge ce dépôt (**Code → Download ZIP**) et décompresse-le.
-2. Dans Firefox : `about:debugging` → **Ce Firefox** → **Charger un module complémentaire temporaire** → choisis `manifest.json`.
-3. Ouvre une conversation sur chatgpt.com : le bandeau apparaît.
+| Navigateur | Compatible | Comment |
+|---|---|---|
+| **Firefox** | ✅ | fichier `.xpi` ou dossier (essai temporaire) |
+| **Chrome, Edge, Brave, Opera, Vivaldi** | ✅ | extension non empaquetée (reste installée) |
+| Safari | ❌ | demande Xcode et un compte développeur Apple |
 
-Pour une installation **permanente**, Firefox exige une extension signée par Mozilla (gratuit, « non listée ») : la procédure est dans [`LISEZ-MOI.txt`](LISEZ-MOI.txt).
+## 🚀 Installation
+
+Télécharge le `.zip` ou le `.xpi` dans les [**Releases**](../../releases/latest) (ou **Code → Download ZIP**), puis décompresse.
+
+### Chrome, Edge, Brave, Opera, Vivaldi
+1. Ouvre la page des extensions : `chrome://extensions` (Edge : `edge://extensions`, Brave : `brave://extensions`, Opera : `opera://extensions`).
+2. Active le **Mode développeur**.
+3. Clique **Charger l'extension non empaquetée** et choisis le dossier décompressé (celui qui contient `manifest.json`).
+4. Ouvre une conversation sur chatgpt.com : le bandeau apparaît. L'extension **reste installée** après la fermeture du navigateur (Chrome peut afficher un rappel « mode développeur » au démarrage).
+
+### Firefox
+1. `about:debugging` → **Ce Firefox** → **Charger un module complémentaire temporaire** → choisis `manifest.json`.
+2. Ça dure **jusqu'à la fermeture de Firefox**. Pour une installation permanente, Firefox exige une extension signée par Mozilla (gratuit, « non listée ») : voir [`LISEZ-MOI.txt`](LISEZ-MOI.txt).
 
 ## ⚠️ Ce que le chiffre est, et n'est pas
 
@@ -35,7 +49,7 @@ Pour une installation **permanente**, Firefox exige une extension signée par Mo
 - Sur la mise en page récente de ChatGPT, **« Tes messages » et « Réponses » restent à 0** : la page ne dit pas qui a écrit quoi. Seul le total est fiable.
 - Les tours jamais passés à l'écran ne sont pas comptés.
 - Si le tokenizer ne se charge pas, l'extension passe en « APPROXIMATION » et l'indique.
-- Testé seulement sur Firefox 161, Windows 11.
+- Testé sur Firefox 161 (utilisation réelle) et Edge (moteur Chrome, chargement et affichage du bandeau), Windows 11. Chrome, Brave, Opera et Vivaldi utilisent le même moteur que Edge mais n'ont pas été essayés un par un.
 
 ## 🔧 Modifier
 
@@ -43,6 +57,10 @@ Tout est dans `content.js` (détection des messages dans `scan()`, affichage dan
 
 ## 📝 Versions
 
+Le détail de chaque version est dans [`CHANGELOG.md`](CHANGELOG.md) et dans les [Releases](../../releases).
+
+
+- **1.10.0** : compatible Chrome, Edge, Brave, Opera, Vivaldi.
 - **1.9.1** : mémoire des tours déjà vus, case « Tours comptés ».
 - **1.9.0** : détection par blocs de tours (`data-turn-key`).
 - **1.8.x** : tokenizer exact, diagnostic de la page.
