@@ -10,7 +10,9 @@
 
 </div>
 
-![Aperçu du bandeau dans ChatGPT](apercu.png)
+![Le bandeau dans la page ChatGPT](apercu-page.png)
+
+*Le bandeau, en bas de la conversation, au-dessus de la zone de saisie (onglets, favoris et historique floutés).*
 
 ## ✨ Ce que ça fait
 
