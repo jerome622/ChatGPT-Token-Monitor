@@ -68,8 +68,7 @@
     const tous = [...document.querySelectorAll('[data-testid="composer"], form:has(textarea), form:has([contenteditable="true"])')];
     return tous.find(e => { const r = e.getBoundingClientRect(); return r.width > 200 && r.height > 20; }) || tous[0] || null;
   };
-  // Le bandeau est collé directement sous <body> (React ne le touche pas, il ne disparaît donc plus quand on change de conversation)
-  // et positionné en « fixed » juste au-dessus de la zone de saisie, à sa largeur. Recalé très souvent (léger : une seule mesure).
+  // Zone de saisie réellement visible (pour le placement de secours) :
   // Rectangle visible de la zone de saisie : le formulaire peut être « display: contents » (rectangle vide), on part donc du champ de texte
   // et on remonte jusqu'au premier parent plus large (la « pilule » de saisie, avec ses boutons).
   let infoSaisie = "";
@@ -85,14 +84,29 @@
     }
     infoSaisie += " -> aucun parent : " + chaine.join(">"); return null;
   }
+  // Placement voulu : DANS la page, juste avant la zone de saisie (le contenu est poussé vers le haut, rien n'est recouvert).
+  // React peut effacer le bandeau quand on change de conversation : place() est rappelé toutes les 0,3 s et le remet.
+  // Si, à cet endroit, il reste invisible plus de 3 s, on le fixe au-dessus de la zone de saisie (secours) pour cette conversation.
+  const INLINE = ["left", "width", "max-width", "transform", "bottom"];
+  let secours = false, invisibles = 0, cheminPlace = location.pathname;
   function place() {
     try {
-      if (root.parentElement !== document.body) document.body.appendChild(root);
-      root.classList.add("ctm-fallback");
-      const cr = zoneSaisie(), S = (k, v) => root.style.setProperty(k, v, "important");
-      if (cr && cr.width > 200 && cr.height > 20) { S("left", Math.round(cr.left) + "px"); S("width", Math.round(cr.width) + "px"); S("transform", "none"); S("max-width", "none"); S("bottom", Math.max(8, Math.round(innerHeight - cr.top + 34)) + "px"); }
-      else for (const k of ["left", "width", "max-width", "transform", "bottom"]) root.style.removeProperty(k);   // pas de zone de saisie : centré en bas
-    } catch { if (!root.isConnected) document.body.appendChild(root); }
+      if (cheminPlace !== location.pathname) { cheminPlace = location.pathname; secours = false; invisibles = 0; }
+      const c = getComposer(), S = (k, v) => root.style.setProperty(k, v, "important");
+      if (c?.parentElement && !secours) {
+        if (root.parentElement !== c.parentElement || root.nextElementSibling !== c) c.parentElement.insertBefore(root, c);
+        root.classList.remove("ctm-fallback"); INLINE.forEach(k => root.style.removeProperty(k));
+        const r = root.getBoundingClientRect();
+        if (r.height < 20 || r.bottom < 0 || r.top > innerHeight) { invisibles = invisibles || Date.now(); if (Date.now() - invisibles > 3000) secours = true; } else invisibles = 0;
+      }
+      if (!c?.parentElement || secours) {
+        if (root.parentElement !== document.body) document.body.appendChild(root);
+        root.classList.add("ctm-fallback");
+        const cr = zoneSaisie();
+        if (cr && cr.width > 200 && cr.height > 20) { S("left", Math.round(cr.left) + "px"); S("width", Math.round(cr.width) + "px"); S("transform", "none"); S("max-width", "none"); S("bottom", Math.max(8, Math.round(innerHeight - cr.top + 8)) + "px"); }
+        else INLINE.forEach(k => root.style.removeProperty(k));
+      }
+    } catch { if (!root.isConnected) document.body.appendChild(root); root.classList.add("ctm-fallback"); }
   }
   const getText = e => (e.innerText || e.textContent || "").trim();
   const uniq = arr => { const s = new Set(); return arr.map(x => x.trim()).filter(x => x && !s.has(x) && s.add(x)); };
@@ -139,7 +153,7 @@
   }
   // Diagnostic : combien d'éléments chaque sélecteur trouve (affiché dans la note, pour comprendre une page qui change).
   const diag = () => { const m = document.querySelector("main") || document.body, n = s => m.querySelectorAll(s).length;
-    return `[${infoSaisie} ; sélecteurs : rôle=${n("[data-message-author-role]")} tour=${n("[data-turn]")} testid=${n('[data-testid^="conversation-turn"]')} article=${n("article")} p=${n("p")} md=${n(".markdown")} pre=${n(".whitespace-pre-wrap")} msgid=${n("[data-message-id]")} h=${n("h1,h2,h3")}]`; };
+    return `[${secours ? "place de secours : " + infoSaisie : "place normale"} ; sélecteurs : rôle=${n("[data-message-author-role]")} tour=${n("[data-turn]")} testid=${n('[data-testid^="conversation-turn"]')} article=${n("article")} p=${n("p")} md=${n(".markdown")} pre=${n(".whitespace-pre-wrap")} msgid=${n("[data-message-id]")} h=${n("h1,h2,h3")}]`; };
   // Estimation façon BPE, sans le vrai tokenizer : un mot long se coupe en morceaux d'environ 4,5 lettres, un nombre en groupes de 3 chiffres,
   // chaque signe de ponctuation compte 1, les caractères non latins (chinois, etc.) comptent 1 chacun, un retour à la ligne compte un demi.
   const EXACT = typeof window.__ctmCount === "function";    // vrai tokenizer o200k_base (tokenizer.js), sinon approximation

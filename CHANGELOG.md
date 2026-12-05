@@ -1,5 +1,11 @@
 # Notes de mise à jour
 
+## 1.10.8 — 05/12/2026 — Le bandeau retrouve sa place
+- **Le bandeau est de nouveau dans la page, collé juste au-dessus de la zone de saisie** (sous la ligne « ChatGPT peut faire des erreurs »), centré, et il pousse la page au lieu de recouvrir les messages. C'était sa meilleure disposition (1.10.1).
+- Il reste rapide au changement de conversation : remis en place en moins d'une seconde (le bon formulaire de saisie est choisi, voir 1.10.7).
+- Secours : si le bandeau reste invisible plus de 3 s à cet endroit, il se fixe au-dessus de la zone de saisie.
+- Vérifié sur la vraie page ChatGPT dans Firefox (rechargement et changement de conversation). Chrome/Edge : pas revérifié avec la vraie page.
+
 ## 1.10.7 — 05/12/2026 — Le bandeau reste en place
 - **Le bandeau ne disparaît plus quand on change de conversation** : il est rattaché directement à la page (ChatGPT ne peut plus l'effacer) et se remet en place en moins d'une seconde.
 - **Toujours au-dessus de la zone de saisie**, à sa largeur, au lieu d'être centré en bas de l'écran.
