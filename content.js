@@ -29,7 +29,7 @@
   $("ctm-toggle").onclick = () => { collapsed = !collapsed; ecrire("collapsed", collapsed); applique(); };
   $("ctm-gauge").onclick = () => { limite = LIMITES[(LIMITES.indexOf(limite) + 1) % LIMITES.length]; ecrire("limite", limite); update(true); };
   applique();
-  $("ctm-seen").parentElement.onclick = () => { ecrire("tours-" + location.pathname, {}); update(true); };
+  $("ctm-seen").parentElement.onclick = () => { ecrire("tours2-" + location.pathname, {}); update(true); };
   // Diagnostic : un clic sur « Token Monitor » copie dans le presse-papiers le PLAN de la page (balises, classes, attributs data-*, longueur du texte),
   // jamais le texte lui-même. Sert à trouver les bons sélecteurs quand ChatGPT change sa mise en page.
   function plan() {
@@ -37,19 +37,30 @@
     const walk = (e, d) => {
       if (out.length > 700 || d > 30 || e.id === "ctm-root" || (d > 2 && !(e.innerText || "").length)) return;   // on saute les branches vides
       const own = [...e.childNodes].filter(n => n.nodeType === 3).reduce((s, n) => s + n.textContent.trim().length, 0);
-      const data = [...e.attributes].filter(a => a.name.startsWith("data-")).map(a => a.name + "=" + a.value.replace(/s+/g, "_").slice(0, 24)).join(" ");
+      const data = [...e.attributes].filter(a => a.name.startsWith("data-")).map(a => a.name + "=" + a.value.replace(/\s+/g, "_").slice(0, 24)).join(" ");
       const cls = (typeof e.className === "string" ? e.className : "").trim().split(/\s+/).slice(0, 3).map(c => c.slice(0, 36)).join(".");
       out.push("  ".repeat(d) + e.tagName.toLowerCase() + (cls ? "." + cls : "") + (data ? " [" + data + "]" : "") + (own ? " txt=" + own : "") + " all=" + (e.innerText || "").length);
       for (const c of e.children) walk(c, d + 1);
     };
     walk(main, 0);
-    return out.join("\n");
+    // Détail complet des 3 premiers tours (tous les attributs + 25 premiers caractères du texte) : sert à trouver qui parle, utilisateur ou ChatGPT.
+    const tours = [...main.querySelectorAll("[data-turn-key]")].slice(0, 3), det = ["", "== DETAIL DES TOURS =="];
+    const w2 = (e, d) => {
+      if (d > 14 || det.length > 400 || !(e.innerText || "").trim()) return;
+      const at = [...e.attributes].filter(a => a.name !== "style" && a.name !== "class").map(a => a.name + "=" + a.value.replace(/\s+/g, "_").slice(0, 30)).join(" ");
+      const cls = (typeof e.className === "string" ? e.className : "").trim().split(/\s+/).slice(0, 4).map(c => c.slice(0, 30)).join(".");
+      const own = [...e.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(" ").slice(0, 25);
+      det.push("  ".repeat(d) + e.tagName.toLowerCase() + (cls ? "." + cls : "") + (at ? " [" + at + "]" : "") + (own ? ' "' + own + '"' : "") + " all=" + (e.innerText || "").length);
+      for (const c of e.children) w2(c, d + 1);
+    };
+    tours.forEach((n, i) => { det.push("-- tour " + (i + 1)); w2(n, 0); });
+    return out.join("\n") + det.join("\n");
   }
   root.querySelector(".ctm-brand").onclick = async () => {
     const t = plan();
     try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); }
     try { const u = URL.createObjectURL(new Blob([t], { type: "text/plain" })), l = document.createElement("a"); l.href = u; l.download = "ctm-plan.txt"; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); } catch {}
-    $("ctm-note").textContent = "Plan de la page copié et enregistré dans Téléchargements : ctm-plan.txt (" + t.split("\n").length + " lignes, sans le texte des messages).";
+    $("ctm-note").textContent = "Plan de la page copié et enregistré dans Téléchargements : ctm-plan.txt (" + t.split("\n").length + " lignes, avec le début de quelques messages).";
   };
 
   const getComposer = () => document.querySelector('[data-testid="composer"]') || document.querySelector("form:has(textarea)") || document.querySelector('form:has([contenteditable="true"])');
@@ -90,9 +101,14 @@
     const hors = n => !getComposer()?.contains(n);
     // ChatGPT actuel : un bloc [data-turn-key] par tour, mais la page ne garde monté que les tours proches de l'écran (virtualisation).
     const noeuds = [...main.querySelectorAll("[data-turn-key]")].filter(hors);
-    const tours = uniq(noeuds.map(getText));
-    if (tours.length) return { users: [], ai: [], other: tours, allText: tours.join("\n"), count: tours.length, turns: noeuds.map(n => ({ key: n.getAttribute("data-turn-key"), text: getText(n) })),
-      method: "tours (rôles non exposés ; les tours sortis de l'écran sont gardés en mémoire)" };
+    // Dans chaque tour : ta bulle = [data-user-message-bubble], la réponse = [data-response-body] (repérés sur le plan de la vraie page, 12/2026).
+    const tours = noeuds.map(n => {
+      const txt = sel => [...n.querySelectorAll(sel)].map(getText).filter(Boolean).join("\n");
+      return { key: n.getAttribute("data-turn-key"), u: txt("[data-user-message-bubble]"), a: txt("[data-response-body]"), all: getText(n) };
+    }).filter(t => t.all);
+    if (tours.length) return { users: tours.map(t => t.u).filter(Boolean), ai: tours.map(t => t.a).filter(Boolean), other: tours.filter(t => !t.u && !t.a).map(t => t.all),
+      allText: tours.map(t => t.all).join("\n"), count: tours.length, turns: tours,
+      method: "tours : tes messages et les réponses sont séparés ; les tours sortis de l'écran sont gardés en mémoire" };
     const blocks = uniq([...main.querySelectorAll('[data-testid^="conversation-turn"], article')].filter(hors).map(getText));
     if (blocks.length) return { users: [], ai: [], other: blocks, allText: blocks.join("\n"), count: blocks.length, method: "tours de conversation (rôles non exposés)" };
     // Dernier recours : tout le texte de la zone principale (hors zone de saisie et hors ce bandeau), compté comme un seul bloc non classé.
@@ -130,19 +146,21 @@
     if (!force && cle === derniere) return;      // rien n'a changé : pas de recalcul
     derniere = cle;
     const nu = estimate(d.users.join("\n")), na = estimate(d.ai.join("\n"));
-    let total = d.other.length ? estimate(d.allText) : nu + na, vus = d.count;
+    let total = d.other.length ? estimate(d.allText) : nu + na, vus = d.count, mu = nu, ma = na;
     // ChatGPT ne garde dans la page que les tours proches de l'écran : on mémorise les tokens de chaque tour déjà vu (par conversation),
     // le total est la somme de tous les tours vus. Faire défiler la conversation une fois suffit pour tout compter.
     if (d.turns) {
-      const cleMem = "tours-" + location.pathname, mem = lire(cleMem, {});
-      for (const t of d.turns) if (t.key && t.text) mem[t.key] = estimate(t.text);
+      const cleMem = "tours2-" + location.pathname, mem = lire(cleMem, {});
+      // par tour : tokens de ton message (u), de la réponse (a), et du reste (o) quand le tour n'a ni l'un ni l'autre
+      for (const t of d.turns) if (t.key) mem[t.key] = { u: estimate(t.u), a: estimate(t.a), o: t.u || t.a ? 0 : estimate(t.all) };
       ecrire(cleMem, mem);
-      total = Object.values(mem).reduce((s, n) => s + n, 0); vus = Object.keys(mem).length;
+      const v = Object.values(mem), som = k => v.reduce((s, x) => s + x[k], 0);
+      mu = som("u"); ma = som("a"); total = mu + ma + som("o"); vus = v.length;
     }
     $("ctm-seen").textContent = fmt(vus);
     $("ctm-total").textContent = fmt(total);
-    $("ctm-user").textContent = fmt(nu);
-    $("ctm-ai").textContent = fmt(na);
+    $("ctm-user").textContent = fmt(mu);
+    $("ctm-ai").textContent = fmt(ma);
     $("ctm-draft").textContent = fmt(estimate(draft));
     $("ctm-count").textContent = fmt(d.count);
     const ver = (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version || "?";

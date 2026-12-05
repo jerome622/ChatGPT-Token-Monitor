@@ -5,7 +5,7 @@
 **Un bandeau dans la page ChatGPT qui compte les tokens de ta conversation, avec le vrai tokenizer.**
 
 ![Navigateurs](https://img.shields.io/badge/Firefox%20%7C%20Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Opera%20%7C%20Vivaldi-compatible-ff7139?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.10.0-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.10.1-blue?style=for-the-badge)
 ![Tokenizer](https://img.shields.io/badge/tokenizer-o200k__base-10a37f?style=for-the-badge)
 
 </div>
@@ -54,7 +54,7 @@ Télécharge le `.zip` ou le `.xpi` dans les [**Releases**](../../releases/lates
 ## ⚠️ Ce que le chiffre est, et n'est pas
 
 - C'est le nombre **exact de tokens du texte affiché**. Il ne comprend ni le prompt système de ChatGPT, ni le raisonnement caché, ni les outils : ce **n'est pas ton quota réel**.
-- Sur la mise en page récente de ChatGPT, **« Tes messages » et « Réponses » restent à 0** : la page ne dit pas qui a écrit quoi. Seul le total est fiable.
+- « Tes messages » et « Réponses » sont séparés d'après les balises de la page ChatGPT actuelle (vérifié sur Firefox). Si ChatGPT change ses balises, ils peuvent retomber à 0 : le total reste affiché.
 - Les tours jamais passés à l'écran ne sont pas comptés.
 - Si le tokenizer ne se charge pas, l'extension passe en « APPROXIMATION » et l'indique.
 - Testé sur Firefox 161 (utilisation réelle) et Edge (moteur Chrome, chargement et affichage du bandeau), Windows 11. Chrome, Brave, Opera et Vivaldi utilisent le même moteur que Edge mais n'ont pas été essayés un par un.
@@ -68,6 +68,7 @@ Tout est dans `content.js` (détection des messages dans `scan()`, affichage dan
 Le détail de chaque version est dans [`CHANGELOG.md`](CHANGELOG.md) et dans les [Releases](../../releases).
 
 
+- **1.10.1** : « Tes messages » et « Réponses » enfin séparés ; total plus précis.
 - **1.10.0** : compatible Chrome, Edge, Brave, Opera, Vivaldi.
 - **1.9.1** : mémoire des tours déjà vus, case « Tours comptés ».
 - **1.9.0** : détection par blocs de tours (`data-turn-key`).
