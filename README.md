@@ -10,6 +10,8 @@
 
 </div>
 
+![Aperçu du bandeau dans ChatGPT](apercu.png)
+
 ## ✨ Ce que ça fait
 
 - **Comptage exact** du texte de la conversation, avec le tokenizer `o200k_base` (celui des modèles GPT-4o / GPT-5), intégré dans `tokenizer.js` ([gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) 4.1.2, licence MIT).
