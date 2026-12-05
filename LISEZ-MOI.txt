@@ -1,4 +1,4 @@
-CHATGPT TOKEN MONITOR v1.10.1 (Firefox) : COMPTAGE EXACT
+CHATGPT TOKEN MONITOR v1.10.7 (Firefox) : COMPTAGE EXACT
 
 Le calcul utilise le vrai tokenizer o200k_base (celui des modeles GPT-4o / GPT-5), integre dans tokenizer.js (bibliotheque gpt-tokenizer 4.1.2, licence MIT).
 Le chiffre est EXACT pour le texte visible dans la page. Il ne comprend PAS : le prompt systeme de ChatGPT, le raisonnement cache, les outils,
@@ -11,7 +11,7 @@ ESSAI RAPIDE (disparait a la fermeture de Firefox) : about:debugging > Ce Firefo
 
 PERMANENT : Firefox normal refuse toute extension non signee. Il faut la faire signer par Mozilla (gratuit, "non listee", pas publiee) :
 1. Compte gratuit sur https://addons.mozilla.org/developers/
-2. "Soumettre un nouveau module" > "Sur votre propre site" (non listee) > envoyer chatgpt-token-monitor-1.10.1.xpi
+2. "Soumettre un nouveau module" > "Sur votre propre site" (non listee) > envoyer chatgpt-token-monitor-1.10.7.xpi
    (Mozilla peut demander le code source du fichier compacte tokenizer.js : le point d'entree est outil-tokenizer-entry.js,
     commande : esbuild outil-tokenizer-entry.js --bundle --minify --format=iife --platform=browser --outfile=tokenizer.js, avec gpt-tokenizer@4.1.2)
 3. Apres quelques minutes, telecharger le fichier SIGNE, puis le glisser dans Firefox (ou about:addons > roue dentee > Installer depuis un fichier).

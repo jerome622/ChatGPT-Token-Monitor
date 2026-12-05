@@ -63,16 +63,36 @@
     $("ctm-note").textContent = "Plan de la page copié et enregistré dans Téléchargements : ctm-plan.txt (" + t.split("\n").length + " lignes, avec le début de quelques messages).";
   };
 
-  const getComposer = () => document.querySelector('[data-testid="composer"]') || document.querySelector("form:has(textarea)") || document.querySelector('form:has([contenteditable="true"])');
-  function place() {
-    const c = getComposer();
-    if (c?.parentElement) {
-      if (root.parentElement !== c.parentElement || root.nextElementSibling !== c) c.parentElement.insertBefore(root, c);
-      root.classList.remove("ctm-fallback");
-    } else {
-      if (!root.isConnected) document.body.appendChild(root);
-      root.classList.add("ctm-fallback");
+  // ChatGPT garde parfois d'anciens formulaires de saisie cachés (0×0) en plus du vrai : on prend le premier qui est visible.
+  const getComposer = () => {
+    const tous = [...document.querySelectorAll('[data-testid="composer"], form:has(textarea), form:has([contenteditable="true"])')];
+    return tous.find(e => { const r = e.getBoundingClientRect(); return r.width > 200 && r.height > 20; }) || tous[0] || null;
+  };
+  // Le bandeau est collé directement sous <body> (React ne le touche pas, il ne disparaît donc plus quand on change de conversation)
+  // et positionné en « fixed » juste au-dessus de la zone de saisie, à sa largeur. Recalé très souvent (léger : une seule mesure).
+  // Rectangle visible de la zone de saisie : le formulaire peut être « display: contents » (rectangle vide), on part donc du champ de texte
+  // et on remonte jusqu'au premier parent plus large (la « pilule » de saisie, avec ses boutons).
+  let infoSaisie = "";
+  function zoneSaisie() {
+    const c = getComposer(); if (!c) { infoSaisie = "composer=aucun"; return null; }
+    let e = c.querySelector("textarea, [contenteditable='true']") || c;
+    const w0 = e.getBoundingClientRect().width, cr0 = c.getBoundingClientRect();
+    infoSaisie = `composer=${c.tagName.toLowerCase()} ${Math.round(cr0.width)}x${Math.round(cr0.height)} champ=${e.tagName.toLowerCase()} w0=${Math.round(w0)}`;
+    const chaine = [];
+    for (let i = 0; e && e !== document.body && i < 14; i++, e = e.parentElement) {
+      const r = e.getBoundingClientRect(); chaine.push(Math.round(r.width) + "x" + Math.round(r.height));
+      if (r.width >= w0 + 40 && r.width > 300 && r.height > 20 && r.height < 300) { infoSaisie += " -> ok " + chaine.join(">"); return r; }
     }
+    infoSaisie += " -> aucun parent : " + chaine.join(">"); return null;
+  }
+  function place() {
+    try {
+      if (root.parentElement !== document.body) document.body.appendChild(root);
+      root.classList.add("ctm-fallback");
+      const cr = zoneSaisie(), S = (k, v) => root.style.setProperty(k, v, "important");
+      if (cr && cr.width > 200 && cr.height > 20) { S("left", Math.round(cr.left) + "px"); S("width", Math.round(cr.width) + "px"); S("transform", "none"); S("max-width", "none"); S("bottom", Math.max(8, Math.round(innerHeight - cr.top + 34)) + "px"); }
+      else for (const k of ["left", "width", "max-width", "transform", "bottom"]) root.style.removeProperty(k);   // pas de zone de saisie : centré en bas
+    } catch { if (!root.isConnected) document.body.appendChild(root); }
   }
   const getText = e => (e.innerText || e.textContent || "").trim();
   const uniq = arr => { const s = new Set(); return arr.map(x => x.trim()).filter(x => x && !s.has(x) && s.add(x)); };
@@ -119,7 +139,7 @@
   }
   // Diagnostic : combien d'éléments chaque sélecteur trouve (affiché dans la note, pour comprendre une page qui change).
   const diag = () => { const m = document.querySelector("main") || document.body, n = s => m.querySelectorAll(s).length;
-    return `[sélecteurs : rôle=${n("[data-message-author-role]")} tour=${n("[data-turn]")} testid=${n('[data-testid^="conversation-turn"]')} article=${n("article")} p=${n("p")} md=${n(".markdown")} pre=${n(".whitespace-pre-wrap")} msgid=${n("[data-message-id]")} h=${n("h1,h2,h3")}]`; };
+    return `[${infoSaisie} ; sélecteurs : rôle=${n("[data-message-author-role]")} tour=${n("[data-turn]")} testid=${n('[data-testid^="conversation-turn"]')} article=${n("article")} p=${n("p")} md=${n(".markdown")} pre=${n(".whitespace-pre-wrap")} msgid=${n("[data-message-id]")} h=${n("h1,h2,h3")}]`; };
   // Estimation façon BPE, sans le vrai tokenizer : un mot long se coupe en morceaux d'environ 4,5 lettres, un nombre en groupes de 3 chiffres,
   // chaque signe de ponctuation compte 1, les caractères non latins (chinois, etc.) comptent 1 chacun, un retour à la ligne compte un demi.
   const EXACT = typeof window.__ctmCount === "function";    // vrai tokenizer o200k_base (tokenizer.js), sinon approximation
@@ -174,7 +194,12 @@
       : "Aucun texte détecté. Vérification des sélecteurs nécessaire.";
   }
   let timer;
-  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(update, 450); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
-  document.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 250); }, true);
-  update(true); setInterval(update, 4000);
+  // une erreur dans le calcul ne doit pas faire disparaître le bandeau : on l'affiche dans la note et on garde le bandeau en place
+  const sur = (force) => { try { update(force); } catch (e) { place(); try { $("ctm-note").textContent = "Erreur : " + (e && e.message); } catch {} } };
+  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(sur, 450); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(sur, 250); }, true);
+  sur(true); setInterval(sur, 4000);
+  let chemin = location.pathname;
+  setInterval(() => { place(); if (chemin !== location.pathname) { chemin = location.pathname; sur(true); } }, 300);   // recalage + changement de conversation
+  addEventListener("resize", place); addEventListener("scroll", place, true);
 })();

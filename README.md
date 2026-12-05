@@ -5,7 +5,7 @@
 **Un bandeau dans la page ChatGPT qui compte les tokens de ta conversation, avec le vrai tokenizer.**
 
 ![Navigateurs](https://img.shields.io/badge/Firefox%20%7C%20Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Opera%20%7C%20Vivaldi-compatible-ff7139?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.10.1-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.10.7-blue?style=for-the-badge)
 ![Tokenizer](https://img.shields.io/badge/tokenizer-o200k__base-10a37f?style=for-the-badge)
 
 </div>
@@ -68,6 +68,7 @@ Tout est dans `content.js` (détection des messages dans `scan()`, affichage dan
 Le détail de chaque version est dans [`CHANGELOG.md`](CHANGELOG.md) et dans les [Releases](../../releases).
 
 
+- **1.10.7** : bandeau toujours au-dessus de la zone de saisie, il ne disparaît plus en changeant de conversation.
 - **1.10.1** : « Tes messages » et « Réponses » enfin séparés ; total plus précis.
 - **1.10.0** : compatible Chrome, Edge, Brave, Opera, Vivaldi.
 - **1.9.1** : mémoire des tours déjà vus, case « Tours comptés ».
