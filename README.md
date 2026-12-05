@@ -14,6 +14,14 @@
 
 *Le bandeau, en bas de la conversation, au-dessus de la zone de saisie (onglets, favoris et historique floutés).*
 
+> [!NOTE]
+> ## ℹ️ À savoir
+> - **Ce n'est pas ton quota ChatGPT** : le chiffre compte seulement le texte affiché dans la page (ni prompt système, ni raisonnement caché, ni outils).
+> - **Fais défiler ta conversation une fois** (jusqu'en haut) : ChatGPT retire de la page les messages hors écran, l'extension ne compte que ceux qu'elle a vus.
+> - **Pas de mise à jour automatique** : pour passer à une nouvelle version, retélécharge les fichiers, puis recharge l'extension (bouton « Actualiser »).
+> - **Tout reste dans ton navigateur** : les totaux sont gardés en local (`localStorage`), rien n'est envoyé nulle part.
+> - **Si ChatGPT change sa mise en page**, le comptage peut tomber à 0 : clique sur « Token Monitor » dans le bandeau pour enregistrer le plan de la page (`ctm-plan.txt`) et ouvre un ticket.
+
 ## ✨ Ce que ça fait
 
 - **Comptage exact** du texte de la conversation, avec le tokenizer `o200k_base` (celui des modèles GPT-4o / GPT-5), intégré dans `tokenizer.js` ([gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) 4.1.2, licence MIT).
