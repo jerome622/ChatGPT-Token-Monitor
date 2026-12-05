@@ -1,0 +1,162 @@
+(() => {
+  if (window.__ctm18) return;
+  window.__ctm18 = true;
+  document.getElementById("ctm-root")?.remove();
+
+  const LIMITES = [8000, 16000, 32000, 128000, 200000];   // fenêtre de contexte à comparer (clic sur la jauge pour changer)
+  const lire = (k, d) => { try { return JSON.parse(localStorage.getItem("ctm18-" + k)) ?? d; } catch { return d; } };
+  const ecrire = (k, v) => { try { localStorage.setItem("ctm18-" + k, JSON.stringify(v)); } catch {} };
+  let collapsed = lire("collapsed", false), limite = lire("limite", 32000);
+
+  const root = document.createElement("section");
+  root.id = "ctm-root";
+  root.innerHTML = `
+    <div class="ctm-card">
+      <div class="ctm-head"><span class="ctm-brand"><i></i><b>Token Monitor</b><small id="ctm-mode">CALCUL LOCAL</small></span><button id="ctm-toggle" aria-label="Réduire ou agrandir">−</button></div>
+      <div class="ctm-stats">
+        <div><small>Total visible estimé</small><strong id="ctm-total">…</strong><em id="ctm-range">calcul…</em></div>
+        <div><small>Tes messages identifiés</small><strong id="ctm-user">…</strong></div>
+        <div><small>Réponses identifiées</small><strong id="ctm-ai">…</strong></div>
+        <div><small>Brouillon en cours</small><strong id="ctm-draft">…</strong></div>
+        <div><small>Blocs affichés</small><strong id="ctm-count">…</strong></div>
+        <div title="Clic : repartir de zéro pour cette conversation"><small>Tours comptés</small><strong id="ctm-seen">…</strong></div>
+      </div>
+      <div class="ctm-gauge" id="ctm-gauge" title="Cliquer pour changer la taille de fenêtre comparée"><div class="ctm-bar"><i id="ctm-fill"></i></div><small id="ctm-gtxt"></small></div>
+      <div class="ctm-note" id="ctm-note">Lecture de la conversation…</div>
+    </div>`;
+  const $ = id => root.querySelector("#" + id);
+  const applique = () => { root.classList.toggle("ctm-collapsed", collapsed); $("ctm-toggle").textContent = collapsed ? "+" : "−"; };
+  $("ctm-toggle").onclick = () => { collapsed = !collapsed; ecrire("collapsed", collapsed); applique(); };
+  $("ctm-gauge").onclick = () => { limite = LIMITES[(LIMITES.indexOf(limite) + 1) % LIMITES.length]; ecrire("limite", limite); update(true); };
+  applique();
+  $("ctm-seen").parentElement.onclick = () => { ecrire("tours-" + location.pathname, {}); update(true); };
+  // Diagnostic : un clic sur « Token Monitor » copie dans le presse-papiers le PLAN de la page (balises, classes, attributs data-*, longueur du texte),
+  // jamais le texte lui-même. Sert à trouver les bons sélecteurs quand ChatGPT change sa mise en page.
+  function plan() {
+    const main = document.querySelector("main") || document.body, out = [];
+    const walk = (e, d) => {
+      if (out.length > 700 || d > 30 || e.id === "ctm-root" || (d > 2 && !(e.innerText || "").length)) return;   // on saute les branches vides
+      const own = [...e.childNodes].filter(n => n.nodeType === 3).reduce((s, n) => s + n.textContent.trim().length, 0);
+      const data = [...e.attributes].filter(a => a.name.startsWith("data-")).map(a => a.name + "=" + a.value.replace(/s+/g, "_").slice(0, 24)).join(" ");
+      const cls = (typeof e.className === "string" ? e.className : "").trim().split(/\s+/).slice(0, 3).map(c => c.slice(0, 36)).join(".");
+      out.push("  ".repeat(d) + e.tagName.toLowerCase() + (cls ? "." + cls : "") + (data ? " [" + data + "]" : "") + (own ? " txt=" + own : "") + " all=" + (e.innerText || "").length);
+      for (const c of e.children) walk(c, d + 1);
+    };
+    walk(main, 0);
+    return out.join("\n");
+  }
+  root.querySelector(".ctm-brand").onclick = async () => {
+    const t = plan();
+    try { await navigator.clipboard.writeText(t); } catch { const a = document.createElement("textarea"); a.value = t; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); }
+    try { const u = URL.createObjectURL(new Blob([t], { type: "text/plain" })), l = document.createElement("a"); l.href = u; l.download = "ctm-plan.txt"; document.body.append(l); l.click(); l.remove(); setTimeout(() => URL.revokeObjectURL(u), 5000); } catch {}
+    $("ctm-note").textContent = "Plan de la page copié et enregistré dans Téléchargements : ctm-plan.txt (" + t.split("\n").length + " lignes, sans le texte des messages).";
+  };
+
+  const getComposer = () => document.querySelector('[data-testid="composer"]') || document.querySelector("form:has(textarea)") || document.querySelector('form:has([contenteditable="true"])');
+  function place() {
+    const c = getComposer();
+    if (c?.parentElement) {
+      if (root.parentElement !== c.parentElement || root.nextElementSibling !== c) c.parentElement.insertBefore(root, c);
+      root.classList.remove("ctm-fallback");
+    } else {
+      if (!root.isConnected) document.body.appendChild(root);
+      root.classList.add("ctm-fallback");
+    }
+  }
+  const getText = e => (e.innerText || e.textContent || "").trim();
+  const uniq = arr => { const s = new Set(); return arr.map(x => x.trim()).filter(x => x && !s.has(x) && s.add(x)); };
+
+  function scan() {
+    const main = document.querySelector("main") || document.body;
+    const userNodes = [...main.querySelectorAll('[data-message-author-role="user"]')];
+    const aiNodes = [...main.querySelectorAll('[data-message-author-role="assistant"]')];
+    // Rôles exposés par la page : on s'y fie. Sinon, blocs « article » puis paragraphes, présentés comme non classés.
+    if (userNodes.length || aiNodes.length) {
+      const users = uniq(userNodes.map(getText)), ai = uniq(aiNodes.map(getText)), all = uniq([...users, ...ai]);
+      return { users, ai, other: [], allText: all.join("\n"), count: all.length, method: "rôles HTML" };
+    }
+    // Autre mise en page : un attribut data-turn="user" / "assistant" sur chaque tour de conversation.
+    const tu = [...main.querySelectorAll('[data-turn="user"]')], ta = [...main.querySelectorAll('[data-turn="assistant"]')];
+    if (tu.length || ta.length) {
+      const users = uniq(tu.map(getText)), ai = uniq(ta.map(getText)), all = uniq([...users, ...ai]);
+      return { users, ai, other: [], allText: all.join("\n"), count: all.length, method: "tours data-turn" };
+    }
+    // Encore une autre mise en page : réponses en .markdown, messages de l'utilisateur en .whitespace-pre-wrap (hors .markdown).
+    const md = [...main.querySelectorAll(".markdown")], pre = [...main.querySelectorAll(".whitespace-pre-wrap")].filter(e => !e.closest(".markdown") && !getComposer()?.contains(e));
+    if (md.length) {   // seulement si les réponses sont trouvées : un seul message repéré ne doit pas faire oublier tout le reste
+      const users = uniq(pre.map(getText)), ai = uniq(md.map(getText)), all = uniq([...users, ...ai]);
+      return { users, ai, other: [], allText: all.join("\n"), count: all.length, method: "classes markdown / whitespace-pre-wrap" };
+    }
+    const hors = n => !getComposer()?.contains(n);
+    // ChatGPT actuel : un bloc [data-turn-key] par tour, mais la page ne garde monté que les tours proches de l'écran (virtualisation).
+    const noeuds = [...main.querySelectorAll("[data-turn-key]")].filter(hors);
+    const tours = uniq(noeuds.map(getText));
+    if (tours.length) return { users: [], ai: [], other: tours, allText: tours.join("\n"), count: tours.length, turns: noeuds.map(n => ({ key: n.getAttribute("data-turn-key"), text: getText(n) })),
+      method: "tours (rôles non exposés ; les tours sortis de l'écran sont gardés en mémoire)" };
+    const blocks = uniq([...main.querySelectorAll('[data-testid^="conversation-turn"], article')].filter(hors).map(getText));
+    if (blocks.length) return { users: [], ai: [], other: blocks, allText: blocks.join("\n"), count: blocks.length, method: "tours de conversation (rôles non exposés)" };
+    // Dernier recours : tout le texte de la zone principale (hors zone de saisie et hors ce bandeau), compté comme un seul bloc non classé.
+    const copie = main.cloneNode(true);
+    copie.querySelectorAll("#ctm-root, form, [data-testid='composer'], script, style").forEach(n => n.remove());
+    const tout = (copie.textContent || "").replace(/\s+/g, " ").trim();
+    return { users: [], ai: [], other: tout ? [tout] : [], allText: tout, count: tout ? 1 : 0, method: "texte de la zone principale (rôles non exposés)" };
+  }
+  // Diagnostic : combien d'éléments chaque sélecteur trouve (affiché dans la note, pour comprendre une page qui change).
+  const diag = () => { const m = document.querySelector("main") || document.body, n = s => m.querySelectorAll(s).length;
+    return `[sélecteurs : rôle=${n("[data-message-author-role]")} tour=${n("[data-turn]")} testid=${n('[data-testid^="conversation-turn"]')} article=${n("article")} p=${n("p")} md=${n(".markdown")} pre=${n(".whitespace-pre-wrap")} msgid=${n("[data-message-id]")} h=${n("h1,h2,h3")}]`; };
+  // Estimation façon BPE, sans le vrai tokenizer : un mot long se coupe en morceaux d'environ 4,5 lettres, un nombre en groupes de 3 chiffres,
+  // chaque signe de ponctuation compte 1, les caractères non latins (chinois, etc.) comptent 1 chacun, un retour à la ligne compte un demi.
+  const EXACT = typeof window.__ctmCount === "function";    // vrai tokenizer o200k_base (tokenizer.js), sinon approximation
+  function estimate(s) {
+    if (EXACT) { try { return s ? window.__ctmCount(s) : 0; } catch {} }
+    let n = 0;
+    for (const m of s.normalize("NFC").matchAll(/[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]|\p{L}+|\p{N}{1,3}|\n|[^\s\p{L}\p{N}]/gu)) {
+      const w = m[0];
+      if (w === "\n") n += .5;
+      else if (/^[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}]$/u.test(w)) n += 1;
+      else if (/^\p{L}/u.test(w)) n += Math.max(1, Math.ceil(w.length / 4.5));
+      else n += 1;
+    }
+    return Math.round(n);
+  }
+  const fmt = n => new Intl.NumberFormat("fr-FR").format(n);
+  const brouillon = () => { const c = getComposer(); const e = c?.querySelector("textarea, [contenteditable='true']"); return e ? (e.value ?? e.innerText ?? "") : ""; };
+
+  let derniere = "";
+  function update(force) {
+    place();
+    const d = scan(), draft = brouillon();
+    const cle = d.allText.length + "|" + d.count + "|" + draft.length + "|" + limite + "|" + d.allText.slice(-40);
+    if (!force && cle === derniere) return;      // rien n'a changé : pas de recalcul
+    derniere = cle;
+    const nu = estimate(d.users.join("\n")), na = estimate(d.ai.join("\n"));
+    let total = d.other.length ? estimate(d.allText) : nu + na, vus = d.count;
+    // ChatGPT ne garde dans la page que les tours proches de l'écran : on mémorise les tokens de chaque tour déjà vu (par conversation),
+    // le total est la somme de tous les tours vus. Faire défiler la conversation une fois suffit pour tout compter.
+    if (d.turns) {
+      const cleMem = "tours-" + location.pathname, mem = lire(cleMem, {});
+      for (const t of d.turns) if (t.key && t.text) mem[t.key] = estimate(t.text);
+      ecrire(cleMem, mem);
+      total = Object.values(mem).reduce((s, n) => s + n, 0); vus = Object.keys(mem).length;
+    }
+    $("ctm-seen").textContent = fmt(vus);
+    $("ctm-total").textContent = fmt(total);
+    $("ctm-user").textContent = fmt(nu);
+    $("ctm-ai").textContent = fmt(na);
+    $("ctm-draft").textContent = fmt(estimate(draft));
+    $("ctm-count").textContent = fmt(d.count);
+    const ver = (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version || "?";
+    $("ctm-mode").textContent = (EXACT ? "EXACT · O200K" : "APPROXIMATION") + " · v" + ver;
+    $("ctm-range").textContent = EXACT ? (d.turns ? "tours déjà affichés" : "texte visible seulement") : `fourchette indicative : ${fmt(Math.round(total * .85))}–${fmt(Math.round(total * 1.15))}`;
+    const pct = Math.min(100, (total + estimate(draft)) / limite * 100);
+    const f = $("ctm-fill"); f.style.width = pct.toFixed(1) + "%"; f.className = pct >= 90 ? "hot" : pct >= 70 ? "warn" : "";
+    $("ctm-gtxt").textContent = `${pct.toFixed(1)} % d'une fenêtre de ${fmt(limite)} tokens (clic pour changer)`;
+    $("ctm-note").textContent = d.count
+      ? `${diag()} ${d.method} —${d.other.length ? d.other.length + " blocs non classés. " : ""}${EXACT ? "Comptage exact du texte visible (tokenizer o200k_base) ; le prompt système, le raisonnement caché, les outils et le surcoût par message ne sont pas comptés." : "Approximation : le tokenizer n'est pas chargé."}`
+      : "Aucun texte détecté. Vérification des sélecteurs nécessaire.";
+  }
+  let timer;
+  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(update, 450); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
+  document.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(update, 250); }, true);
+  update(true); setInterval(update, 4000);
+})();

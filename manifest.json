@@ -1,0 +1,18 @@
+{
+  "manifest_version": 3,
+  "name": "ChatGPT Token Monitor",
+  "version": "1.9.1",
+  "description": "Comptage local exact (tokenizer o200k_base) des tokens du texte visible des conversations ChatGPT, avec jauge de contexte. Aucune donnée envoyée.",
+  "permissions": ["clipboardWrite"],
+  "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+  "content_scripts": [{
+    "matches": ["https://chatgpt.com/*", "https://chat.openai.com/*"],
+    "js": ["tokenizer.js", "content.js"],
+    "css": ["styles.css"],
+    "run_at": "document_idle"
+  }],
+  "browser_specific_settings": {
+    "gecko": {"id": "chatgpt-token-monitor@local.invalid", "strict_min_version": "109.0",
+              "data_collection_permissions": {"required": ["none"]}}
+  }
+}
