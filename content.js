@@ -36,7 +36,7 @@
   // Diagnostic : un clic sur « Token Monitor » copie dans le presse-papiers le PLAN de la page (balises, classes, attributs data-*, longueur du texte),
   // jamais le texte lui-même. Sert à trouver les bons sélecteurs quand ChatGPT change sa mise en page.
   function plan() {
-    const main = document.querySelector("main") || document.body, out = [];
+    const main = getMain(), out = [];
     const walk = (e, d) => {
       if (out.length > 700 || d > 30 || e.id === "ctm-root" || (d > 2 && !(e.innerText || "").length)) return;   // on saute les branches vides
       const own = [...e.childNodes].filter(n => n.nodeType === 3).reduce((s, n) => s + n.textContent.trim().length, 0);
@@ -67,6 +67,8 @@
   };
 
   // ChatGPT garde parfois d'anciens formulaires de saisie cachés (0×0) en plus du vrai : on prend le premier qui est visible.
+  // ChatGPT garde plusieurs <main> (anciennes pages cachées) : on prend celui qui est affiché
+  const getMain = () => { const ms = [...document.querySelectorAll("main")]; return ms.find(m => m.getClientRects().length > 0 && getComputedStyle(m).visibility !== "hidden") || ms[0] || document.body; };
   const getComposer = () => {
     const tous = [...document.querySelectorAll('[data-testid="composer"], form:has(textarea), form:has([contenteditable="true"])')];
     return tous.find(e => { const r = e.getBoundingClientRect(); return r.width > 200 && r.height > 20; }) || tous[0] || null;
@@ -115,7 +117,9 @@
   const uniq = arr => { const s = new Set(); return arr.map(x => x.trim()).filter(x => x && !s.has(x) && s.add(x)); };
 
   function scan() {
-    const main = document.querySelector("main") || document.body;
+    // Nouveau chat (adresse sans /c/) : pas encore de conversation, donc rien à compter (le texte d'accueil n'en fait pas partie)
+    if (!/\/c\//.test(location.pathname)) return { users: [], ai: [], other: [], allText: "", count: 0, turns: [], method: "nouveau chat" };
+    const main = getMain();
     const userNodes = [...main.querySelectorAll('[data-message-author-role="user"]')];
     const aiNodes = [...main.querySelectorAll('[data-message-author-role="assistant"]')];
     // Rôles exposés par la page : on s'y fie. Sinon, blocs « article » puis paragraphes, présentés comme non classés.
@@ -135,9 +139,17 @@
       const users = uniq(pre.map(getText)), ai = uniq(md.map(getText)), all = uniq([...users, ...ai]);
       return { users, ai, other: [], allText: all.join("\n"), count: all.length, method: "classes markdown / whitespace-pre-wrap" };
     }
-    const hors = n => !getComposer()?.contains(n);
+    // ignore le composer, et les tours d'une AUTRE conversation que celle de l'adresse (ChatGPT garde l'ancienne dans la page) ; nouveau chat (« / ») = aucun tour
+    const idConv = (location.pathname.match(/\/c\/([\w-]+)/) || [])[1];
+    const hors = n => {
+      if (getComposer()?.contains(n) || !idConv) return false;
+      const c = n.closest("[data-chatgpt-conversation-selection-target]");
+      return !c || (c.getAttribute("data-chatgpt-conversation-selection-target") || "").includes(idConv);
+    };
     // ChatGPT actuel : un bloc [data-turn-key] par tour, mais la page ne garde monté que les tours proches de l'écran (virtualisation).
     const noeuds = [...main.querySelectorAll("[data-turn-key]")].filter(hors);
+    // la page ne montre encore que les tours d'une autre conversation (changement en cours) : on n'invente rien, on attend
+    if (!noeuds.length && main.querySelector("[data-turn-key]")) return { users: [], ai: [], other: [], allText: "", count: 0, turns: [], method: "chargement" };
     // Dans chaque tour : ta bulle = [data-user-message-bubble], la réponse = [data-response-body] (repérés sur le plan de la vraie page, 12/2026).
     const tours = noeuds.map(n => {
       const txt = sel => [...n.querySelectorAll(sel)].map(getText).filter(Boolean).join("\n");
@@ -155,8 +167,8 @@
     return { users: [], ai: [], other: tout ? [tout] : [], allText: tout, count: tout ? 1 : 0, method: "texte de la zone principale (rôles non exposés)" };
   }
   // Diagnostic : combien d'éléments chaque sélecteur trouve (affiché dans la note, pour comprendre une page qui change).
-  const diag = () => { const m = document.querySelector("main") || document.body, n = s => m.querySelectorAll(s).length;
-    return `[${secours ? "place de secours : " + infoSaisie : "place normale"} ; sélecteurs : rôle=${n("[data-message-author-role]")} tour=${n("[data-turn]")} testid=${n('[data-testid^="conversation-turn"]')} article=${n("article")} p=${n("p")} md=${n(".markdown")} pre=${n(".whitespace-pre-wrap")} msgid=${n("[data-message-id]")} h=${n("h1,h2,h3")}]`; };
+  const diag = () => { const m = getMain(), n = s => m.querySelectorAll(s).length;
+    return `[${location.pathname.slice(0, 12)} ; ${secours ? "place de secours : " + infoSaisie : "place normale"} ; sélecteurs : rôle=${n("[data-message-author-role]")} tour=${n("[data-turn]")} testid=${n('[data-testid^="conversation-turn"]')} article=${n("article")} p=${n("p")} md=${n(".markdown")} pre=${n(".whitespace-pre-wrap")} msgid=${n("[data-message-id]")} h=${n("h1,h2,h3")}]`; };
   // Estimation façon BPE, sans le vrai tokenizer : un mot long se coupe en morceaux d'environ 4,5 lettres, un nombre en groupes de 3 chiffres,
   // chaque signe de ponctuation compte 1, les caractères non latins (chinois, etc.) comptent 1 chacun, un retour à la ligne compte un demi.
   const EXACT = typeof window.__ctmCount === "function";    // vrai tokenizer o200k_base (tokenizer.js), sinon approximation
@@ -173,7 +185,7 @@
     return Math.round(n);
   }
   const fmt = n => new Intl.NumberFormat("fr-FR").format(n);
-  const brouillon = () => { const c = getComposer(); const e = c?.querySelector("textarea, [contenteditable='true']"); return e ? (e.value ?? e.innerText ?? "") : ""; };
+  const brouillon = () => { const c = getComposer(); const e = c?.querySelector("textarea, [contenteditable='true']"); return e ? String(e.value ?? e.innerText ?? "").trim() : ""; };   // champ vide = un retour à la ligne caché : on le retire
 
   let derniere = "", dernier = null;
   function update(force) {
@@ -187,10 +199,12 @@
     // ChatGPT ne garde dans la page que les tours proches de l'écran : on mémorise les tokens de chaque tour déjà vu (par conversation),
     // le total est la somme de tous les tours vus. Faire défiler la conversation une fois suffit pour tout compter.
     if (d.turns) {
-      const cleMem = "tours2-" + location.pathname, mem = lire(cleMem, {});
+      const cleMem = "tours2-" + location.pathname, enConv = /\/c\//.test(location.pathname);
+      if (!enConv) try { localStorage.removeItem("ctm18-" + cleMem); } catch {}   // nouveau chat : l'adresse « / » est commune à tous, on ne garde rien
+      const mem = enConv ? lire(cleMem, {}) : {};
       // par tour : tokens de ton message (u), de la réponse (a), et du reste (o) quand le tour n'a ni l'un ni l'autre
       for (const t of d.turns) if (t.key) mem[t.key] = { u: estimate(t.u), a: estimate(t.a), o: t.u || t.a ? 0 : estimate(t.all) };
-      ecrire(cleMem, mem);
+      if (enConv) ecrire(cleMem, mem);
       const v = Object.values(mem), som = k => v.reduce((s, x) => s + x[k], 0);
       mu = som("u"); ma = som("a"); total = mu + ma + som("o"); vus = v.length;
     }
@@ -215,7 +229,7 @@
     dernier = { total, mu, ma, vus, pct, brouillon: estimate(draft) };
     $("ctm-note").textContent = d.count
       ? `${diag()} ${d.method} —${d.other.length ? d.other.length + " blocs non classés. " : ""}${EXACT ? "Comptage exact du texte visible (tokenizer o200k_base) ; le prompt système, le raisonnement caché, les outils et le surcoût par message ne sont pas comptés." : "Approximation : le tokenizer n'est pas chargé."}`
-      : "Aucun texte détecté. Vérification des sélecteurs nécessaire.";
+      : /\/c\//.test(location.pathname) ? (d.method === "chargement" ? "Chargement de la conversation…" : "Aucun texte détecté. Vérification des sélecteurs nécessaire.") : "Nouveau chat : rien à compter pour l'instant.";
   }
   let timer;
   // une erreur dans le calcul ne doit pas faire disparaître le bandeau : on l'affiche dans la note et on garde le bandeau en place
@@ -239,7 +253,7 @@ Remplissage : ${dernier.pct.toFixed(1)} % d'une fenêtre de ${fmt(limite)} token
     if (enCours) return; enCours = true;
     const b = $("ctm-tout"), txt = b.textContent;
     try {
-      let s = document.querySelector("[data-turn-key]")?.parentElement;
+      let s = getMain().querySelector("[data-turn-key]")?.parentElement;
       while (s && s !== document.body && !(s.scrollHeight > s.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
       if (!s || s === document.body) { $("ctm-note").textContent = "Impossible de trouver la zone de défilement de la conversation."; return; }
       const depart = s.scrollTop, enBas = s.scrollHeight - s.scrollTop - s.clientHeight < 80;   // les hauteurs changent pendant le défilement : si on était en bas, on revient en bas

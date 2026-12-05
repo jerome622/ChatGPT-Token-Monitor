@@ -1,5 +1,15 @@
 # Notes de mise à jour
 
+## 1.11.1 — 05/12/2026 — Nouveau chat à zéro
+- **Sur « Nouveau chat », le bandeau affiche 0** (avant : il gardait les chiffres de l'ancienne conversation, ou comptait le texte d'accueil).
+- On ne compte que les tours de la conversation de l'adresse actuelle ; la mémoire n'est plus partagée entre tous les nouveaux chats.
+- Le diagnostic du bandeau commence par le début de l'adresse.
+- Vérifié sur la vraie page Firefox : nouveau chat = 0, conversation = 19 tours (2 626 tokens), retour au nouveau chat = 0.
+- **« Brouillon en cours » est à 0 sur une zone de saisie vide** (un retour à la ligne caché comptait pour 1).
+- **Le bon écran est lu** : ChatGPT garde plusieurs pages cachées dans le document, l'extension lisait la première (souvent une ancienne conversation). Elle lit maintenant la page affichée : « Tes messages » et « Réponses » marchent dans toutes les conversations.
+- Pendant le changement de conversation, le bandeau n'invente plus de chiffres : il attend la page.
+- Test sur ta vraie page : les 12 conversations de la liste donnent chacune leurs chiffres (messages / réponses séparés), nouveau chat = 0, brouillon = 0.
+
 ## 1.11.0 — 05/12/2026 — Alerte, « Tout compter », « Copier le résumé »
 - **Alerte de remplissage** : un message orange apparaît à 70 % de la fenêtre choisie, rouge à 90 % (« ouvre une nouvelle conversation »).
 - **Deuxième jauge** : barre bleue (tes messages) et verte (réponses de ChatGPT), avec les pourcentages.

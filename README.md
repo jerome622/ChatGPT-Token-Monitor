@@ -5,7 +5,7 @@
 **Un bandeau dans la page ChatGPT qui compte les tokens de ta conversation, avec le vrai tokenizer.**
 
 ![Navigateurs](https://img.shields.io/badge/Firefox%20%7C%20Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Opera%20%7C%20Vivaldi-compatible-ff7139?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.11.0-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.11.1-blue?style=for-the-badge)
 ![Tokenizer](https://img.shields.io/badge/tokenizer-o200k__base-10a37f?style=for-the-badge)
 
 </div>
@@ -72,6 +72,7 @@ Tout est dans `content.js` (détection des messages dans `scan()`, affichage dan
 Le détail de chaque version est dans [`CHANGELOG.md`](CHANGELOG.md) et dans les [Releases](../../releases).
 
 
+- **1.11.1** : « Nouveau chat » affiche 0 au lieu des chiffres de l'ancienne conversation.
 - **1.11.0** : alerte de remplissage, deuxième jauge toi / ChatGPT, boutons « Tout compter » et « Copier le résumé ».
 - **1.10.8** : bandeau remis dans la page, collé au-dessus de la zone de saisie.
 - **1.10.7** : le bandeau ne disparaît plus en changeant de conversation.
