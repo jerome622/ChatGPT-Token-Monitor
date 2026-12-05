@@ -19,3 +19,17 @@
 #ctm-root .ctm-bar i.warn{background:#f0a020}#ctm-root .ctm-bar i.hot{background:#e5484d}
 #ctm-root .ctm-gauge small{display:block;margin-top:2px;font-size:9px;color:var(--text-secondary,#999)}
 #ctm-root.ctm-collapsed .ctm-gauge{display:none}
+#ctm-root .ctm-alerte{margin-top:6px;padding:5px 8px;border-radius:8px;font-size:11px;font-weight:600}
+#ctm-root .ctm-alerte[hidden]{display:none}
+#ctm-root .ctm-alerte.warn{background:rgba(245,158,11,.18);color:#f5b942}
+#ctm-root .ctm-alerte.hot{background:rgba(239,68,68,.2);color:#ff7b7b}
+#ctm-root .ctm-actions{display:flex;gap:6px;margin-top:6px}
+#ctm-root .ctm-actions button{position:static;font-size:10px;line-height:1.2;padding:3px 9px;border-radius:999px;border:1px solid rgba(255,255,255,.18);background:transparent;color:inherit;cursor:pointer}
+#ctm-root .ctm-actions button:hover{background:rgba(255,255,255,.08)}
+#ctm-root.ctm-collapsed .ctm-actions,#ctm-root.ctm-collapsed .ctm-alerte{display:none}
+#ctm-root .ctm-gauge2{margin-top:5px}
+#ctm-root .ctm-gauge2 small{font-size:9px;color:var(--text-secondary,#999)}
+#ctm-root .ctm-split{display:flex}
+#ctm-root .ctm-split i{transition:width .3s}
+#ctm-root .ctm-split #ctm-fu{background:#4c8dff}#ctm-root .ctm-split #ctm-fa{background:#38c989}
+#ctm-root.ctm-collapsed .ctm-gauge2{display:none}

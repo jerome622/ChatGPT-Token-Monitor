@@ -21,8 +21,11 @@
         <div><small>Blocs affichés</small><strong id="ctm-count">…</strong></div>
         <div title="Clic : repartir de zéro pour cette conversation"><small>Tours comptés</small><strong id="ctm-seen">…</strong></div>
       </div>
+      <div class="ctm-alerte" id="ctm-alerte" hidden></div>
       <div class="ctm-gauge" id="ctm-gauge" title="Cliquer pour changer la taille de fenêtre comparée"><div class="ctm-bar"><i id="ctm-fill"></i></div><small id="ctm-gtxt"></small></div>
+      <div class="ctm-gauge2"><div class="ctm-bar ctm-split"><i id="ctm-fu"></i><i id="ctm-fa"></i></div><small id="ctm-g2txt"></small></div>
       <div class="ctm-note" id="ctm-note">Lecture de la conversation…</div>
+      <div class="ctm-actions"><button id="ctm-tout" title="Fait défiler la conversation toute seule pour compter tous les messages, puis revient où tu étais">Tout compter</button><button id="ctm-copie" title="Copie un résumé des chiffres dans le presse-papiers">Copier le résumé</button></div>
     </div>`;
   const $ = id => root.querySelector("#" + id);
   const applique = () => { root.classList.toggle("ctm-collapsed", collapsed); $("ctm-toggle").textContent = collapsed ? "+" : "−"; };
@@ -172,7 +175,7 @@
   const fmt = n => new Intl.NumberFormat("fr-FR").format(n);
   const brouillon = () => { const c = getComposer(); const e = c?.querySelector("textarea, [contenteditable='true']"); return e ? (e.value ?? e.innerText ?? "") : ""; };
 
-  let derniere = "";
+  let derniere = "", dernier = null;
   function update(force) {
     place();
     const d = scan(), draft = brouillon();
@@ -203,6 +206,13 @@
     const pct = Math.min(100, (total + estimate(draft)) / limite * 100);
     const f = $("ctm-fill"); f.style.width = pct.toFixed(1) + "%"; f.className = pct >= 90 ? "hot" : pct >= 70 ? "warn" : "";
     $("ctm-gtxt").textContent = `${pct.toFixed(1)} % d'une fenêtre de ${fmt(limite)} tokens (clic pour changer)`;
+    const al = $("ctm-alerte");   // alerte de remplissage
+    al.hidden = pct < 70; al.className = "ctm-alerte " + (pct >= 90 ? "hot" : "warn");
+    al.textContent = pct >= 90 ? "Conversation presque pleine : ouvre-en une nouvelle." : `Conversation bien remplie (${pct.toFixed(0)} %) : pense à en ouvrir une nouvelle bientôt.`;
+    const pu = mu + ma ? mu / (mu + ma) * 100 : 0;   // part de tes messages / des réponses
+    $("ctm-fu").style.width = pu.toFixed(1) + "%"; $("ctm-fa").style.width = (mu + ma ? 100 - pu : 0).toFixed(1) + "%";
+    $("ctm-g2txt").textContent = mu + ma ? `Toi ${pu.toFixed(0)} % · ChatGPT ${(100 - pu).toFixed(0)} %` : "";
+    dernier = { total, mu, ma, vus, pct, brouillon: estimate(draft) };
     $("ctm-note").textContent = d.count
       ? `${diag()} ${d.method} —${d.other.length ? d.other.length + " blocs non classés. " : ""}${EXACT ? "Comptage exact du texte visible (tokenizer o200k_base) ; le prompt système, le raisonnement caché, les outils et le surcoût par message ne sont pas comptés." : "Approximation : le tokenizer n'est pas chargé."}`
       : "Aucun texte détecté. Vérification des sélecteurs nécessaire.";
@@ -210,6 +220,38 @@
   let timer;
   // une erreur dans le calcul ne doit pas faire disparaître le bandeau : on l'affiche dans la note et on garde le bandeau en place
   const sur = (force) => { try { update(force); } catch (e) { place(); try { $("ctm-note").textContent = "Erreur : " + (e && e.message); } catch {} } };
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const copier = async txt => { try { await navigator.clipboard.writeText(txt); } catch { const a = document.createElement("textarea"); a.value = txt; document.body.append(a); a.select(); document.execCommand("copy"); a.remove(); } };
+  $("ctm-copie").onclick = async () => {
+    if (!dernier) return;
+    const ver = (globalThis.browser || globalThis.chrome)?.runtime?.getManifest?.().version || "?";
+    await copier(`Token Monitor v${ver} (tokenizer o200k_base, texte vu dans la page)
+Total : ${fmt(dernier.total)} tokens
+Tes messages : ${fmt(dernier.mu)}
+Réponses : ${fmt(dernier.ma)}
+Tours comptés : ${dernier.vus}
+Remplissage : ${dernier.pct.toFixed(1)} % d'une fenêtre de ${fmt(limite)} tokens`);
+    $("ctm-note").textContent = "Résumé copié dans le presse-papiers.";
+  };
+  // « Tout compter » : fait défiler la conversation du haut vers le bas (ChatGPT ne garde que les messages proches de l'écran), puis revient où on était.
+  let enCours = false;
+  $("ctm-tout").onclick = async () => {
+    if (enCours) return; enCours = true;
+    const b = $("ctm-tout"), txt = b.textContent;
+    try {
+      let s = document.querySelector("[data-turn-key]")?.parentElement;
+      while (s && s !== document.body && !(s.scrollHeight > s.clientHeight + 20 && /(auto|scroll)/.test(getComputedStyle(s).overflowY))) s = s.parentElement;
+      if (!s || s === document.body) { $("ctm-note").textContent = "Impossible de trouver la zone de défilement de la conversation."; return; }
+      const depart = s.scrollTop, enBas = s.scrollHeight - s.scrollTop - s.clientHeight < 80;   // les hauteurs changent pendant le défilement : si on était en bas, on revient en bas
+      s.scrollTo({ top: 0, behavior: "instant" }); await pause(900);
+      for (let i = 0; i < 500; i++) {
+        b.textContent = "Comptage… " + dernier?.vus + " tours";
+        const avant = s.scrollTop; s.scrollTo({ top: avant + s.clientHeight * 0.7, behavior: "instant" }); await pause(350); sur(true);
+        if (Math.abs(s.scrollTop - avant) < 2) break;   // bas atteint
+      }
+      s.scrollTo({ top: enBas ? s.scrollHeight : depart, behavior: "instant" }); await pause(300); if (enBas) { s.scrollTo({ top: s.scrollHeight, behavior: "instant" }); await pause(300); } sur(true);
+    } finally { enCours = false; b.textContent = txt; }
+  };
   new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(sur, 450); }).observe(document.documentElement, { childList: true, subtree: true, characterData: true });
   document.addEventListener("input", () => { clearTimeout(timer); timer = setTimeout(sur, 250); }, true);
   sur(true); setInterval(sur, 4000);

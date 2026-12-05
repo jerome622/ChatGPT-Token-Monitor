@@ -5,7 +5,7 @@
 **Un bandeau dans la page ChatGPT qui compte les tokens de ta conversation, avec le vrai tokenizer.**
 
 ![Navigateurs](https://img.shields.io/badge/Firefox%20%7C%20Chrome%20%7C%20Edge%20%7C%20Brave%20%7C%20Opera%20%7C%20Vivaldi-compatible-ff7139?style=for-the-badge)
-![Version](https://img.shields.io/badge/version-1.10.8-blue?style=for-the-badge)
+![Version](https://img.shields.io/badge/version-1.11.0-blue?style=for-the-badge)
 ![Tokenizer](https://img.shields.io/badge/tokenizer-o200k__base-10a37f?style=for-the-badge)
 
 </div>
@@ -17,7 +17,7 @@
 > [!NOTE]
 > ## ℹ️ À savoir
 > - **Ce n'est pas ton quota ChatGPT** : le chiffre compte seulement le texte affiché dans la page (ni prompt système, ni raisonnement caché, ni outils).
-> - **Fais défiler ta conversation une fois** (jusqu'en haut) : ChatGPT retire de la page les messages hors écran, l'extension ne compte que ceux qu'elle a vus.
+> - **Clique sur « Tout compter »** (ou fais défiler ta conversation une fois jusqu'en haut) : ChatGPT retire de la page les messages hors écran, l'extension ne compte que ceux qu'elle a vus.
 > - **Pas de mise à jour automatique** : pour passer à une nouvelle version, retélécharge les fichiers, puis recharge l'extension (bouton « Actualiser »).
 > - **Tout reste dans ton navigateur** : les totaux sont gardés en local (`localStorage`), rien n'est envoyé nulle part.
 > - **Si ChatGPT change sa mise en page**, le comptage peut tomber à 0 : clique sur « Token Monitor » dans le bandeau pour enregistrer le plan de la page (`ctm-plan.txt`) et ouvre un ticket.
@@ -27,6 +27,10 @@
 - **Comptage exact** du texte de la conversation, avec le tokenizer `o200k_base` (celui des modèles GPT-4o / GPT-5), intégré dans `tokenizer.js` ([gpt-tokenizer](https://github.com/niieani/gpt-tokenizer) 4.1.2, licence MIT).
 - **Mémoire des tours** : ChatGPT retire de la page les messages loin de l'écran. L'extension garde les tokens de chaque tour déjà vu : fais défiler la conversation une fois et le total est complet.
 - **Jauge de contexte** (clic : 8k, 16k, 32k, 128k, 200k), compteur du brouillon en cours, bandeau réductible.
+- **Alerte de remplissage** : message orange à 70 % de la fenêtre choisie, rouge à 90 % (« ouvre une nouvelle conversation »).
+- **Deuxième jauge** : une barre bleue / verte qui montre la part de tes messages et celle des réponses de ChatGPT.
+- **Bouton « Tout compter »** : fait défiler la conversation tout seul pour compter tous les messages, puis te ramène où tu étais.
+- **Bouton « Copier le résumé »** : copie le total, tes messages, les réponses, le nombre de tours et le remplissage.
 - **Rien n'est envoyé nulle part**, aucune permission réseau.
 
 ## 🌐 Navigateurs compatibles
@@ -68,6 +72,7 @@ Tout est dans `content.js` (détection des messages dans `scan()`, affichage dan
 Le détail de chaque version est dans [`CHANGELOG.md`](CHANGELOG.md) et dans les [Releases](../../releases).
 
 
+- **1.11.0** : alerte de remplissage, deuxième jauge toi / ChatGPT, boutons « Tout compter » et « Copier le résumé ».
 - **1.10.8** : bandeau remis dans la page, collé au-dessus de la zone de saisie.
 - **1.10.7** : le bandeau ne disparaît plus en changeant de conversation.
 - **1.10.1** : « Tes messages » et « Réponses » enfin séparés ; total plus précis.

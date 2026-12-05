@@ -1,5 +1,15 @@
 # Notes de mise à jour
 
+## 1.11.0 — 05/12/2026 — Alerte, « Tout compter », « Copier le résumé »
+- **Alerte de remplissage** : un message orange apparaît à 70 % de la fenêtre choisie, rouge à 90 % (« ouvre une nouvelle conversation »).
+- **Deuxième jauge** : barre bleue (tes messages) et verte (réponses de ChatGPT), avec les pourcentages.
+- **Bouton « Tout compter »** : fait défiler la conversation du haut vers le bas pour que ChatGPT charge tous les messages, puis revient en bas (ou où tu étais). Plus besoin de remonter à la main.
+- **Bouton « Copier le résumé »** : copie dans le presse-papiers le total, tes messages, les réponses, le nombre de tours et le remplissage.
+- Vérifié sur la vraie page ChatGPT dans Firefox (« Tout compter » : 18 → 19 tours, retour en bas) et sur des pages de test (60 tours, alertes à 68 % cachée / 91 % rouge).
+- Non fait : estimation de coût en dollars (ne correspond pas à un abonnement Go).
+- Chrome 158 refuse de charger une extension en ligne de commande : test automatique impossible. Seul Edge a été vérifié pour les navigateurs Chromium.
+- Nouvelle photo de présentation.
+
 ## 1.10.8 — 05/12/2026 — Le bandeau retrouve sa place
 - **Le bandeau est de nouveau dans la page, collé juste au-dessus de la zone de saisie** (sous la ligne « ChatGPT peut faire des erreurs »), centré, et il pousse la page au lieu de recouvrir les messages. C'était sa meilleure disposition (1.10.1).
 - Il reste rapide au changement de conversation : remis en place en moins d'une seconde (le bon formulaire de saisie est choisi, voir 1.10.7).
