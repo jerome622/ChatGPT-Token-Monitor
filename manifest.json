@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "ChatGPT Token Monitor",
-  "version": "1.11.1",
+  "version": "1.12.0",
   "description": "Firefox, Chrome, Edge, Brave, Opera, Vivaldi. Comptage local exact (tokenizer o200k_base) des tokens du texte visible des conversations ChatGPT, avec jauge de contexte. Aucune donnée envoyée.",
   "permissions": ["clipboardWrite"],
   "host_permissions": ["https://chatgpt.com/*", "https://chat.openai.com/*"],

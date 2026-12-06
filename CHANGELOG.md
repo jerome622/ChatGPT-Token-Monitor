@@ -1,4 +1,16 @@
 # Notes de mise à jour
+## 1.12.0 — 07/12/2026 — Appli de bureau Codex / ChatGPT
+- **Le bandeau marche maintenant dans l'appli de bureau Codex (Windows)**, avec les mêmes éléments que dans le navigateur : total exact, tes messages / réponses, deux jauges, alerte 70 % et 90 %, « Tout compter », « Copier le résumé ».
+- Pas d'extension possible dans cette appli : `lancer-codex.ps1` la démarre avec un port de contrôle local (127.0.0.1:9222, rien d'ouvert sur le réseau) et `injecteur.mjs` (Node 22 ou plus) y dépose le bandeau. L'appli n'est pas modifiée. Raccourci conseillé vers `lancer-codex.ps1` ; lancée par son icône normale, l'appli n'a pas le bandeau.
+- **Nouvelle ligne « Limite du mois Codex »** (jauge + date de renouvellement), lue dans les journaux `~/.codex/sessions` : chiffres de l'API, pas une estimation. Elle précise « d'après la dernière session enregistrée » si le dernier journal a plus d'une heure.
+- **Chaque conversation a sa propre mémoire**, sur son identifiant propre : deux conversations de même titre ne se mélangent plus. Le nouveau chat et la page d'accueil restent à 0 et le bandeau s'y place au-dessus de la zone de saisie.
+- Dans l'appli, la zone de saisie passe par-dessus la conversation : un espace est réservé en bas pour que la fin des messages ne passe pas sous le bandeau.
+- Les conversations de type projet de l'appli (sans `data-response-body`) sont comptées, réponses comprises.
+- Les anciennes conversations cachées dans la page ne sont plus relues ; 1,5 s d'attente au changement de conversation ; le total ne baisse plus si un tour est à moitié affiché.
+- « Tout compter » remonte jusqu'en haut même quand l'appli recharge les anciens messages.
+- **Le texte de diagnostic sous la jauge est retiré** (valable aussi dans le navigateur). Un clic sur « Token Monitor » copie toujours le plan de la page.
+- La version s'affiche dans l'appli (avant : « v? »).
+- Testé en vrai dans l'appli : 11 allers-retours nouveau chat / conversations, 2 messages envoyés en direct, « Tout compter » (16 tours = 2 447 tokens), brouillon, « Copier le résumé », bouton réduire. **Pas retesté** dans Firefox ni Edge pour cette version.
 
 ## 1.11.1 — 05/12/2026 — Nouveau chat à zéro
 - **Sur « Nouveau chat », le bandeau affiche 0** (avant : il gardait les chiffres de l'ancienne conversation, ou comptait le texte d'accueil).

@@ -81,3 +81,10 @@ Le détail de chaque version est dans [`CHANGELOG.md`](CHANGELOG.md) et dans les
 - **1.9.1** : mémoire des tours déjà vus, case « Tours comptés ».
 - **1.9.0** : détection par blocs de tours (`data-turn-key`).
 - **1.8.x** : tokenizer exact, diagnostic de la page.
+
+## Appli de bureau Codex / ChatGPT (Windows)
+
+Même bandeau, directement dans l'appli (testé 06/12/2026, appli OpenAI.Codex 26.1201). Pas d'extension possible dans cette appli : `lancer-codex.ps1` la lance avec un port de contrôle local (127.0.0.1:9222, rien d'ouvert sur le réseau) et `injecteur.mjs` (Node) y injecte `tokenizer.js` + `content.js` + `styles.css`. Rien n'est modifié dans l'appli. Il faut Node 22 ou plus.
+Double-clic sur le raccourci « Codex + Token Monitor » (à créer vers `lancer-codex.ps1`). Si l'appli est déjà ouverte sans le port, le lanceur la ferme et la relance.
+
+La ligne « Limite du mois Codex » vient des journaux ~/.codex/sessions (chiffres de l'API), lus par injecteur.mjs. Elle indique « d'après la dernière session enregistrée » si le dernier journal a plus d'une heure.

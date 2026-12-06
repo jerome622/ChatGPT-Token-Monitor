@@ -11,6 +11,7 @@
 #ctm-root .ctm-stats strong{font-size:13px;font-variant-numeric:tabular-nums}
 #ctm-root .ctm-stats em{font-style:normal}
 #ctm-root .ctm-note{margin-top:5px;font-size:9px;color:var(--text-secondary,#999)}
+#ctm-root .ctm-note:empty{display:none}
 #ctm-root.ctm-collapsed .ctm-stats,#ctm-root.ctm-collapsed .ctm-note{display:none}
 #ctm-root.ctm-fallback{position:fixed!important;left:50%!important;bottom:86px!important;transform:translateX(-50%)!important;width:min(calc(100vw - 32px),660px)!important}
 @media(max-width:600px){#ctm-root .ctm-stats{gap:9px 14px}}#ctm-root .ctm-gauge{margin-top:6px;cursor:pointer}
